@@ -15,7 +15,7 @@ One server shows several projects: its switcher lists the repository it was open
 
 `move` writes in the worktree it runs in (or the main checkout outside one), which is how agents keep the board current: see `skills/board/SKILL.md`. The server only answers on localhost and only takes writes as JSON.
 
-To try it without a real project: `node test/exemplo.mjs <empty folder>` creates a repository with invented REQs, PRDs and a worktree. Tests: `node --test "test/*.test.mjs"`.
+To try it without a real project: `node test/exemplo.mjs <empty folder>` creates a repository with invented REQs, PRDs and a worktree. Tests: `node --test test/envio.test.mjs test/repositorio.test.mjs test/requisitos.test.mjs test/servidor.test.mjs`.
 
 | Path | What it is |
 |---|---|

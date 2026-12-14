@@ -319,8 +319,8 @@ test('/tick <pdf> takes the hours and the period from the timesheet, and an expl
   const jql = () => (requests.filter(r => r.url.endsWith('/search/jql') && String((r.body as { jql: string }).jql).includes('DURING')).at(-1)?.body as { jql: string }).jql
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const first = await $.command.run(TICK('"/tmp/Belisario Timesheet.pdf"'))
-  expect(commands[0]?.slice(-1)).toEqual(['/tmp/Belisario Timesheet.pdf'])
+  const first = await $.command.run(TICK('"/tmp/Jane Doe Timesheet.pdf"'))
+  expect(commands[0]?.slice(-1)).toEqual(['/tmp/Jane Doe Timesheet.pdf'])
   expect(first.text).toContain('· 40h')
   expect(jql()).toContain('DURING ("2026/10/21", "2026/11/01")')
 

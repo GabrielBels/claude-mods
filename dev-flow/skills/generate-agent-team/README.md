@@ -121,7 +121,7 @@ If no file is specified, lists available team instruction files and lets you cho
 
 - Claude Code
 - A requirements file or conversation context describing work to be done
-- Agent definitions are **optional** — the plugin ships with 9 default agents ready to use out of the box
+- Agent definitions are **optional** — the plugin ships with 12 default agents ready to use out of the box
 
 ## What Gets Created
 
@@ -440,14 +440,14 @@ Note: If you change the output location, also update `skills/execute-agent-team/
 - **Trust validation**: Pay attention to validation warnings about team balance and missing roles
 - **Save for reference**: Keep generated team instruction files in `.claude/team-instructions/` for future similar work
 - **Use execute command**: Use `/execute-agent-team` to properly coordinate the team with dependency tracking
-- **Use bundled agents**: The plugin ships with 9 ready-to-use default agents — no setup needed for common roles
+- **Use bundled agents**: The plugin ships with 12 ready-to-use default agents — no setup needed for common roles
 - **Override with custom agents**: Place project-specific agent definitions in `.claude/agents/` to replace or supplement defaults
 - **Example as template**: Use `examples/backend-developer-agent.md` as a template when creating custom agents
 
 ## Troubleshooting
 
 ### "No agents found"
-- The plugin bundles 9 default agents in its `agents/` directory — these should always be discoverable
+- The plugin bundles 12 default agents in its `agents/` directory — these should always be discoverable
 - If you've added project agents in `.claude/agents/`, check they have valid frontmatter (YAML between `---` markers)
 - Verify required fields exist: `name` and `role` at minimum
 
@@ -506,7 +506,7 @@ This version includes significant enhancements:
 - ✅ **Execute command**: New `/execute-agent-team` command for coordinated team execution
 - ✅ **Standardized output**: Consistent `.claude/team-instructions/` location
 - ✅ **Example template**: Complete example agent definition for reference
-- ✅ **Bundled default agents**: 9 ready-to-use agents covering all standard team roles (Product Manager, Architect, Backend, Frontend, Testing, Security, Code Review, Docs, DevOps)
+- ✅ **Bundled default agents**: 12 ready-to-use agents covering all standard team roles (Product Manager, Architect, Backend, Frontend, React, Testing, Playwright, Accessibility, Security, Code Review, Docs, DevOps)
 
 ## Future Enhancements
 

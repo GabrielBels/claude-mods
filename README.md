@@ -19,7 +19,7 @@ They read what you already left behind in git, Jira and your Claude Code and Cod
 ```
 
 ## dev-flow
-The marketplace also carries [**dev-flow**](dev-flow/README.md), a plugin for the code itself: it takes a feature from idea to merged pull request through PRDs, breakdowns, goal briefs, a graded PR review (`/pr-review`), an autopilot that implements, reviews and merges approved requirements on its own (`/autopilot`), and a kanban board of the requirements (`/board`). To install it, type `/plugin install dev-flow --marketplace GabrielBels/claude-mods`.
+The marketplace also carries [**dev-flow**](dev-flow/README.md), a plugin for the code itself: it takes a feature from idea to merged pull request through PRDs, breakdowns, goal briefs, a graded PR review (`/pr-review`), an autopilot that implements, reviews and merges approved requirements on its own (`/autopilot`), and a kanban board of the requirements (`/board`). It needs `python3` (the guard hook runs on every Bash command), Node 18+ (the board) and the `gh` CLI (PR review and autopilot). To install it, type `/plugin install dev-flow --marketplace GabrielBels/claude-mods`.
 
 ## Install
 To add the marketplace and install a mod, type this at the prompt of a Claude Code terminal session, answer `y` to add the marketplace, then pick a scope:

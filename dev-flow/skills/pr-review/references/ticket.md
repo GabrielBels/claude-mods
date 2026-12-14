@@ -5,10 +5,10 @@ Read this when the review has a ticket. It turns the ticket into the brief that 
 ## Jira ticket
 
 ```bash
-python3 -I <skill>/../../../jira/scripts/ticket.py <KEY> <workdir>
+python3 -I <skill>/scripts/ticket.py <KEY> <workdir>
 ```
 
-The script is a jira skill's `scripts/ticket.py`, the one every Jira read uses. It writes `ticket.md` (fields, description, comments, linked issues, attachment list) and saves every attachment under `attachments/`. Jira access comes from `~/.config/jira.json` (`apiBase`, `email`, `token`, `chmod 600`); check presence with `[ -f ~/.config/jira.json ] && echo set`, and never print, `cat` or copy it. When the script says Jira is not configured, or Jira answers 401, give the user the setup steps from the jira:ticket skill.
+The script ships with this skill (`scripts/ticket.py`). It writes `ticket.md` (fields, description, comments, linked issues, attachment list) and saves every attachment under `attachments/`. Jira access comes from `~/.config/jira.json` (`apiBase`, `email`, `token`, `chmod 600`); check presence with `[ -f ~/.config/jira.json ] && echo set`, and never print, `cat` or copy it. When the script says Jira is not configured, or Jira answers 401, give the user the setup steps the script prints.
 
 ## GitHub issue
 
