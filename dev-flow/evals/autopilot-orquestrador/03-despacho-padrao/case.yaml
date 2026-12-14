@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: 03-despacho-padrao
+context:
+  scaffold_script: place-files.sh

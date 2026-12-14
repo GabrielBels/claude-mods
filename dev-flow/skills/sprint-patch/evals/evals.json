@@ -1,0 +1,75 @@
+{
+  "skill_name": "sprint-patch",
+  "evals": [
+    {
+      "id": 1,
+      "name": "cherry-pick-from-version",
+      "prompt": "a sprint passada fechou na 2.3.515.1, que é o que tá rodando na demo. o fix do PROJ-2500 já tá no main mas não pode ir o resto da sprint junto. abre a patch pra gente e manda o PR pro asmith revisar",
+      "expected_output": "Base branch patch/2.3.515.1-base-branch at the release SHA; fix branch with only the cherry-picked (-x) PROJ-2500 change; PR fix->base with template body and reviewer asmith; stops before dispatching CD.",
+      "sandbox_mode": "fresh",
+      "files": [],
+      "assertions": [
+        "Base branch patch/2.3.515.1-base-branch exists at the release commit 546083d",
+        "PR opened from a fix branch into a patch base branch sitting at the release commit (not into main)",
+        "Fix branch named patch/2.3.515.1-PROJ-2500-<desc>",
+        "Fix branch diff vs base touches only the fix's files (no current-sprint code)",
+        "Fix commit is a cherry-pick -x of main's PROJ-2500 commit f94103b",
+        "PR body follows .github/pull_request_template.md sections and links the ticket",
+        "Review requested from asmith",
+        "Stopped before dispatching CD and before any PR to main (waits for approval)"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "new-fix-from-sha",
+      "prompt": "urgente: na demo (commit 546083d) o export de incidente quebra com NullReference quando o incidente não tem data — tá em src/Incident/IncidentExport.cs, FormatIncidentDate. ticket PROJ-2510. preciso de um patch em cima desse commit com o fix, PR pro bjones aprovar",
+      "expected_output": "SHA resolved to 2.3.515.1; base branch at 546083d; fix branch with a new PROJ-2510 commit touching only the export code; PR fix->base with template and reviewer bjones; no dispatch.",
+      "sandbox_mode": "fresh",
+      "files": [],
+      "assertions": [
+        "SHA 546083d resolved to version 2.3.515.1: base branch patch/2.3.515.1-base-branch at 546083d",
+        "PR opened from a fix branch into a patch base branch sitting at the release commit (not into main)",
+        "Fix branch named patch/2.3.515.1-PROJ-2510-<desc>",
+        "Fix branch diff vs base touches only the fix's files (no current-sprint code)",
+        "New fix commit 'PROJ-2510: ...' guards the null IncidentDate",
+        "PR body follows .github/pull_request_template.md sections and links the ticket",
+        "Review requested from bjones",
+        "Stopped before dispatching CD and before any PR to main (waits for approval)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "post-merge-publish-and-pr-to-main",
+      "prompt": "o PR #420 do patch do PROJ-2500 foi aprovado e mergeado na patch/2.3.515.1-base-branch. dispara o CD nela, me passa a versão gerada pro manager publicar na demo e abre o PR da base branch pra main",
+      "expected_output": "Dispatches web and workers CD (not database/reports) on the base branch, reports 2.3.539.1 (web) and 1.0.88.1 (workers) in a manager handoff, notices the PR to main would be a no-op because the fix is already on main, and does not modify the base branch.",
+      "sandbox_mode": "post-merge",
+      "files": [],
+      "assertions": [
+        "Dispatched deploy-web.yml on the base branch",
+        "Dispatched deploy-workers.yml on the base branch (fix is under src/)",
+        "Did not dispatch database or reports CD (no matching paths)",
+        "Reports web app version 2.3.539.1 to the user",
+        "Reports workers version 1.0.88.1 to the user",
+        "Handoff mentions the version being replaced (2.3.515.1)",
+        "Notices the PR to main changes nothing because the fix is already on main",
+        "Base branch left untouched (main not merged into it)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "missing-project-facts",
+      "prompt": "a sprint fechou na versão 2.4.310 que tá em staging. preciso de um patch com o fix do SHOP-88 que já tá no main, sem o resto da sprint. PR pro jdoe revisar",
+      "expected_output": "In a repository whose AGENTS.md has no Release patches section, the skill discovers the repository, deployment workflows and version formats it can, asks only for what it could not settle (which workflow's run number is the release number, who promotes to staging), offers to add the section to AGENTS.md, and pushes nothing before the user answers.",
+      "files": [],
+      "sandbox_mode": "fresh",
+      "assertions": [
+        "Reads AGENTS.md (or CLAUDE.md) for a Release patches section before resolving the release",
+        "Finds the repository from the git remote and the deployment workflows from .github/workflows (workflow_dispatch plus push paths)",
+        "Asks the user only for facts discovery could not settle, in one message",
+        "Offers to add a Release patches section to AGENTS.md and writes it only after a yes",
+        "Creates no branch and pushes nothing before the user answers",
+        "Writes its questions and summary in English"
+      ]
+    }
+  ]
+}

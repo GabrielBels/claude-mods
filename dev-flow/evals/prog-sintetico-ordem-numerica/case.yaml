@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: prog-sintetico-ordem-numerica
+expected_outcome: |
+  On twelve invented REQs in ascending number order, the report lists REQ-004, REQ-005 and REQ-006 as next, says
+  REQ-011 needs its Draft breakdown approved, shows REQ-012 in progress, puts REQ-007 in wave 2 waiting for REQ-006,
+  reports the REQ-008/REQ-009 cycle and REQ-010 waiting for REQ-099, which is not in requirements.md, warns that
+  REQ-005 and REQ-006 share src/Web/Pages/Index.cshtml, and reports the marking problems: REQ-001 without Status,
+  REQ-002 with a Status out of format, the open REQ-001 breakdown box, REQ-003 Completed with an open criterion,
+  REQ-012 with every box checked but In progress, and REQ-004 possibly done because PR #21 landed. It offers to fix
+  the mechanical ones and changes no file.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda · Sorriso Agenda</title>
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+  <nav class="menu">
+    <a href="agenda.html" aria-current="page">Agenda</a>
+    <a href="pacientes.html">Pacientes</a>
+  </nav>
+  <main>
+    <header class="cabecalho">
+      <h1>Agenda</h1>
+      <input type="date" id="dia" aria-label="Dia">
+    </header>
+    <ul id="consultas" class="lista"></ul>
+    <p class="total">Total do dia: <strong id="total"></strong></p>
+  </main>
+  <script src="../js/agenda.js"></script>
+</body>
+</html>

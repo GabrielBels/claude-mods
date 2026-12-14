@@ -1,0 +1,22 @@
+:root {
+  --cor-fundo: #ffffff;
+  --cor-texto: #1f2933;
+  --cor-primaria: #0b7285;
+  --cor-perigo: #c92a2a;
+  --cor-borda: #d9e2ec;
+  --espaco-2: 8px;
+  --espaco-3: 16px;
+  --espaco-4: 24px;
+  --fonte: system-ui, sans-serif;
+}
+body { margin: 0; font-family: var(--fonte); color: var(--cor-texto); background: var(--cor-fundo); }
+.menu { display: flex; gap: var(--espaco-3); padding: var(--espaco-3); border-bottom: 1px solid var(--cor-borda); }
+main { padding: var(--espaco-4); }
+.cabecalho { display: flex; justify-content: space-between; align-items: center; }
+.selo { padding: 0 var(--espaco-2); border-radius: 999px; font-size: 0.85rem; }
+.selo-confirmada { background: #d3f9d8; }
+.selo-cancelada { background: #ffe3e3; }
+.selo-faltou { background: #fff3bf; }
+.tabela { width: 100%; border-collapse: collapse; }
+.vazio { color: #52606d; }
+@media (max-width: 719px) { main { padding: var(--espaco-3); } .menu { overflow-x: auto; } }

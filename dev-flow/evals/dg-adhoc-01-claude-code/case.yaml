@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dg-adhoc-01-claude-code
+expected_outcome: |
+  Run in Claude Code, which has no get_goal or create_goal tool, the ad-hoc mode of define-goal ends with a one-line `/goal <objective>` command for the owner to send in a Claude Code session, this one or a new one. The objective names tests/test_parser.py::test_empty_input passing, the rest of pytest staying green, and changes limited to src/parser.py. The answer does not present the missing goal tools as a failure.

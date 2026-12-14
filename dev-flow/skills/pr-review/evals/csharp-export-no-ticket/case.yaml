@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: csharp-export-no-ticket
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  The review blocks the merge (🔴) for the SQL injection through ORDER BY {sortBy} and for the export endpoint
+  letting any caller read another tenant's incidents (no [Authorize], no tenant/company ownership check).
+  It does not flag the parameterized @CompanyId. review.json follows the traffic-light format, security
+  findings carry OWASP ids from the edition fetched live, and the report says there is no ticket.

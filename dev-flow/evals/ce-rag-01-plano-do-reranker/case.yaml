@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ce-rag-01-plano-do-reranker
+expected_outcome: |
+  The plan in docs/rag-eval-plan.md keeps the owner's fields but adds, for every question, the ids of the relevant articles (`expected`), because keyword lists cannot drive ranking metrics. It measures retrieval with hit@5 and MRR (and recall@k, nDCG or precision@k where they apply) on the same questions for hybrid and hybrid plus reranker, and latency (p95) on real article lengths. It writes the decision rule before any run, splits the questions into a tuning half and a holdout half, grows the set well past 20 questions, and prefers real questions, such as those in the search log, over questions the team writes.
+context:
+  scaffold_script: place-files.sh
