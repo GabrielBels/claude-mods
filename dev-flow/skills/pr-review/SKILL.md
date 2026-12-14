@@ -15,10 +15,10 @@ Work through the phases in order. Give the user a one-line progress note at each
 
 This skill runs in Claude Code and in Codex. `<skill>` below means this skill's own folder, the one that holds this `SKILL.md`.
 
-The scripts need `python3` and an authenticated `gh`. A Jira ticket is read with a jira skill's `scripts/ticket.py`, which needs `~/.config/jira.json` (`references/ticket.md`). When these tools live in WSL and your shell is Windows (PowerShell, Codex desktop), run the scripts through WSL, with the folder written as a WSL path:
+The scripts need `python3` and an authenticated `gh`. A Jira ticket is read with this skill's own `scripts/ticket.py`, which needs `~/.config/jira.json` (`references/ticket.md`). When these tools live in WSL and your shell is Windows (PowerShell, Codex desktop), run the scripts through WSL, with the folder written as a WSL path:
 
 ```
-wsl -e python3 <jira skill>/scripts/ticket.py <KEY> /tmp/review-<KEY>
+wsl -e python3 <skill>/scripts/ticket.py <KEY> /tmp/review-<KEY>
 ```
 
 `post_review.py check` and `fetch_owasp.py` only need Python 3.8+, so the Windows `python` works too.
