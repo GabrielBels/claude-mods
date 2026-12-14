@@ -1,0 +1,44 @@
+{
+  "name": "tick-sprint",
+  "version": "0.2.0",
+  "description": "Splits the hours you worked in a sprint across your Jira epics, weighted by each issue's time in an active status, ready to log in Tick",
+  "author": {
+    "name": "Gabriel Belisario",
+    "url": "https://github.com/GabrielBels"
+  },
+  "license": "MIT",
+  "keywords": [
+    "claude-mods",
+    "team",
+    "tick",
+    "timesheet",
+    "jira"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "sprintAnchor": {
+      "type": "string",
+      "title": "Start of any sprint (YYYY-MM-DD)",
+      "description": "Any date a sprint started on; the other sprints follow from the sprint length",
+      "default": "2026-10-28"
+    },
+    "sprintDays": {
+      "type": "number",
+      "title": "Sprint length in calendar days",
+      "default": 14,
+      "description": "Calendar days from one sprint's start to the next one's"
+    },
+    "utcOffsetHours": {
+      "type": "number",
+      "title": "Time zone (hours from UTC)",
+      "default": -3,
+      "description": "Where each day starts and ends (São Paulo is -3)"
+    },
+    "activeStatuses": {
+      "type": "string",
+      "title": "Active statuses (comma-separated)",
+      "description": "Time an issue assigned to you spends in these statuses counts toward the split",
+      "default": "In Development, In Progress, Ready (In Progress), Code Review, Dev Testing"
+    }
+  }
+}
