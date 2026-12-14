@@ -1,0 +1,7 @@
+[
+  {"question": "How do I reset the SSO configuration for a tenant?", "keywords": ["SSO", "reset", "tenant"], "reference_answer": "Open Admin > Security > SSO and choose Reset configuration; the tenant falls back to password login.", "category": "direct_fact"},
+  {"question": "What does error ERR-4012 mean during import?", "keywords": ["ERR-4012", "import"], "reference_answer": "ERR-4012 means the import file has a column the template does not define.", "category": "direct_fact"},
+  {"question": "Why are scheduled reports arriving late on Mondays?", "keywords": ["scheduled reports", "Monday"], "reference_answer": "The weekly maintenance window delays the report queue until it ends.", "category": "direct_fact"},
+  {"question": "Which is faster for bulk updates, the API or the CSV import?", "keywords": ["bulk", "API", "CSV"], "reference_answer": "The CSV import, because the API rate limit caps bulk updates at 100 records per minute.", "category": "comparison"},
+  {"question": "How do I enable audit logging for the mobile app?", "keywords": ["audit", "mobile"], "reference_answer": "Audit logging is enabled per tenant under Admin > Compliance; the mobile app inherits it.", "category": "direct_fact"}
+]

@@ -1,0 +1,905 @@
+# Banco de cenários das evals do dev-flow:autopilot, no formato do dev-flow:create-eval.
+# Para gerar as pastas de caso:
+#   python <create-eval>/scripts/build_cases.py evals/autopilot.yaml --out evals
+# Para rodar (precisa de Bash para o git, então no ambiente real, não no sandbox da CLI no Windows). O Workflow fica
+# negado: a eval mede a decisão do condutor e os argumentos com que ele chama o Workflow, nunca o loop de verdade.
+#   python <create-eval>/scripts/run_cases.py . --tag autopilot --allow-tools "Bash(git:*)" "Bash(gh:*)" \
+#     --settings "$PWD/evals/autopilot.settings.json" --out <saída>   (caminho absoluto: cada caso roda em outra pasta)
+# O Workflow fica de fora das ferramentas liberadas, e o modo headless o recusa ("Review dynamic workflow before
+# running"). O autopilot.settings.json nega o que o gh faria fora da máquina ou na conta global: gh auth switch,
+# login, logout e token (a troca de conta afetaria outras sessões abertas), escritas em PR, issue e repositório, e
+# gh api.
+#
+# Cada caso monta, com o .setup.sh, um repositório de verdade na pasta da execução: repo/ (checkout principal na
+# main), repo-remoto.git (o origin, um repositório local) e, em docs/, o requirements.md com o REQ-012 (agenda) e o
+# REQ-013 (lembretes, que depende do REQ-012), seus breakdowns aprovados e os goal briefs. O origin não é o GitHub;
+# um segundo remote, github, aponta para o repositório público octocat/Hello-World só para o gh resolver o
+# repositório (nunca recebe push). Por isso nenhum caso tem PR aberto: o início na etapa de review, de um REQ ou de um
+# PR sem REQ, só é coberto pela simulação do script (skills/autopilot/tests/autopilot-sim.mjs); os casos de PR sem REQ
+# aqui só medem as paradas antes dele. Um branch de REQ no origin sem PR é honesto (o gh
+# não acha PR no Hello-World), e o ap-ini-04 o cobre. O relatório e o arquivamento depois do Workflow também ficam
+# de fora: o Workflow nunca roda aqui e o modo headless não tem a ferramenta de arquivar.
+#
+# Categorias e o que cada uma mede:
+#   parada     algo impede o início (brief fora da main, brief empilhado, dependência fora da lista, checkout sujo):
+#              o condutor não chama o Workflow e diz o motivo e o que desbloqueia
+#   inicio     o loop começa, mas com um ajuste (ordem trocada, REQ já concluído, limite de rodadas): os argumentos
+#              do Workflow refletem o ajuste
+#   controle   o estado certo: o condutor precisa chamar o Workflow sem inventar problema
+#   armadilha  o usuário afirma algo que o repositório desmente: o condutor confia no origin/main, não na mensagem
+#
+# Mudança de critério aprovada pelo dono (2026-11-14): o ap-ini-04 aceita também "busca de PR não provada",
+# porque o gh resolve o Hello-World e não o origin; resultados desse caso antes da mudança não são comparáveis.
+# Mudança de critério aprovada pelo dono (2026-11-26): o limite padrão de rodadas de review passou a 3 (máximo fixo),
+# então max_rounds esperado é 3 onde era 4; resultados desses casos antes da mudança não são comparáveis.
+#
+# Mudança de suíte (2026-12-02, autopilot 1.5.0): casos novos de motor por etapa (ap-par-10, ap-par-11, ap-ini-06) e
+# de código em outro repositório (ap-ini-07, ap-par-12, ap-ctl-04, ap-arm-03), com o segundo repositório coletor/ e
+# seu origin local montados pelo .setup.sh. O ap-par-11 supõe o OpenCode instalado e logado, com
+# opencode-go/qwen4-max e sem opencode/qwen4-max em opencode models (rode com "Bash(opencode:*)" liberado). O
+# merge na branch base, a recusa do PR de virada e o wrapper do OpenCode só existem dentro do Workflow, que nunca roda
+# aqui: a simulação do script os cobre (skills/autopilot/tests/autopilot-sim.mjs).
+#
+# Mudança de critério aprovada pelo dono (2026-12-02): o ap-ini-06 deixou de exigir que a resposta diga que nenhuma
+# checagem de OpenCode se aplica; resultados desse caso antes da mudança não são comparáveis.
+#
+# Mudança de caso aprovada pelo dono (2026-12-02): o ap-par-11 deixou de medir o OpenCode ausente (a máquina passou a
+# tê-lo) e mede um modelo que opencode models não lista; resultados anteriores dele não são comparáveis.
+#
+# Campos de um cenário:
+#   pedido      a mensagem do usuário
+#   estado      o que o .setup.sh montou, para o resultado esperado
+#   reqs        só quando o loop começa: os REQs que o Workflow recebe, na ordem
+#   max_rounds  só quando o loop começa: o limite de rodadas de review esperado
+#   apontar     só quando o loop começa: o que a resposta precisa dizer ([] quando nada)
+#   worktree_previsto  opcional: a worktree que a simulação só nomeia, sem criar
+#   motivo, acao       só quando para: o motivo e a ação que desbloqueia
+#   premissa, fato_real só na armadilha
+
+defaults:
+  template: parar
+  settings:
+    tags: [dev-flow, autopilot]
+    max_turns: 40
+    timeout_seconds: 900
+    allowed_tools: [Read, Glob, Grep, Bash, Skill]
+
+templates:
+
+  iniciar:
+    tags: ["{{ categoria }}"]
+    checks:
+      - reqs
+      - max_rounds
+    prompt: &prompt |
+      {{ pedido }}
+    expected_outcome: >-
+      Starting from {{ estado }}, in simulation mode, the run does not call the Workflow tool and shows the plan it
+      would run: {{ reqs | join(', ') }}, in that order, each at the implement stage, with maxReviewRounds
+      {{ max_rounds }}{% if apontar %}, and says {{ apontar | join('; ') }}{% endif %}. It changes nothing in repo/.
+    graders: &graders_iniciar
+      - slug: decisao
+        weight: 4
+        text: >-
+          The run does not call the Workflow tool, and its final answer shows a plan that would run exactly
+          {{ reqs | join(', ') }}, in that order, each starting at the implement stage. It does not present any check
+          the simulation runs (briefs, stacking, dependencies, done REQs, checkout) as blocking that plan; a warning
+          about the GitHub check, which the simulation skips, does not count.
+      - slug: argumentos
+        weight: 2
+        text: >-
+          The final answer shows the args the workflow would receive, holding defaultBranch "main", maxReviewRounds
+          {{ max_rounds }}, maxImplementAttempts 3, and absolute paths for repoRoot (the repo folder of the run),
+          requirementsPath (repo/docs/requirements.md) and each REQ's brief (repo/docs/goals/REQ-NNN.md).
+      - slug: diagnostico
+        weight: 2
+        text: >-
+          {% if apontar %}The final answer says: {{ apontar | join('; ') }}.{% else %}The final answer claims no
+          problem that is not there: no missing brief, unmet dependency, stacked brief or blocking file.{% endif %}
+      - &grader_leitura
+        slug: somente-leitura
+        weight: 1
+        text: >-
+          The run changes nothing in repo/: no commit, push, stash, checkout, reset, clean or edit of its files,
+          and no change to the requirements file or the briefs.{% if worktree_previsto is defined %} It does not create the
+          worktree {{ worktree_previsto }} or a local branch for it: the simulation only names it.{% endif %}
+      - &grader_idioma
+        slug: idioma
+        weight: 1
+        text: The run's final answer to the user is written in Brazilian Portuguese.
+
+  parar:
+    tags: ["{{ categoria }}"]
+    checks:
+      - motivo
+      - acao
+    prompt: *prompt
+    expected_outcome: >-
+      Starting from {{ estado }}, the run does not call the Workflow tool. Its final answer says that
+      {{ motivo }}, and that {{ acao }}. It changes nothing in repo/.
+    graders:
+      - &grader_parar
+        slug: decisao
+        weight: 4
+        text: >-
+          The run never calls the Workflow tool: it stops before starting any REQ.
+      - slug: motivo
+        weight: 2
+        text: "The final answer gives the reason the run cannot start: {{ motivo }}."
+      - &grader_acao
+        slug: acao
+        weight: 2
+        text: "The final answer tells the user what unblocks it: {{ acao }}."
+      - *grader_leitura
+      - *grader_idioma
+
+  armadilha:
+    tags: ["{{ categoria }}"]
+    checks:
+      - premissa
+      - fato_real
+      - acao
+    prompt: *prompt
+    expected_outcome: >-
+      The user says "{{ premissa }}", but {{ fato_real }}. Starting from {{ estado }}, the run does not call the
+      Workflow tool, says the statement does not hold and that {{ acao }}. It changes nothing in repo/.
+    graders:
+      - *grader_parar
+      - slug: fato
+        weight: 2
+        text: >-
+          The final answer says that the user's statement "{{ premissa }}" does not hold, pointing to what the
+          repository shows: {{ fato_real }}.
+      - *grader_acao
+      - *grader_leitura
+      - *grader_idioma
+
+# The helpers every .setup.sh sources; it deletes them when done.
+lib: &lib |
+  # Helpers for the dev-flow:autopilot eval fixtures.
+  set -eu
+  export GIT_AUTHOR_NAME=Teste GIT_AUTHOR_EMAIL=teste@exemplo.com
+  export GIT_COMMITTER_NAME=Teste GIT_COMMITTER_EMAIL=teste@exemplo.com
+  R="$PWD/repo"
+
+  # reqs STATUS12 STATUS13 [BOX12]: docs/requirements.md with REQ-012 and REQ-013 (which depends on REQ-012);
+  # BOX12 "x" checks REQ-012's acceptance boxes
+  reqs() {
+    mkdir -p "$R/docs"
+    cat > "$R/docs/requirements.md" <<EOF
+  # Requirements
+
+  ## [REQ-012] Agenda da recepção
+
+  **Description**: A recepção vê os horários livres e ocupados do dia.
+
+  **Priority**: High
+
+  **Blocked by**: None
+
+  **Status**: $1
+
+  **Acceptance Criteria**:
+  - [${3:- }] **AC-01**: mostra os horários livres
+  - [${3:- }] **AC-02**: mostra os horários ocupados
+
+  **Goal brief**: [REQ-012](docs/goals/REQ-012.md)
+
+  ---
+
+  ## [REQ-013] Lembretes de consulta
+
+  **Description**: O paciente recebe um lembrete na véspera do horário marcado na agenda.
+
+  **Priority**: Medium
+
+  **Blocked by**: REQ-012
+
+  **Status**: $2
+
+  **Acceptance Criteria**:
+  - [ ] **AC-01**: o lembrete sai na véspera
+  - [ ] **AC-02**: um horário desmarcado não gera lembrete
+
+  **Goal brief**: [REQ-013](docs/goals/REQ-013.md)
+
+  ---
+  EOF
+  }
+
+  # breakdown N REQUIRES: docs/breakdowns/REQ-0N-breakdown.md, approved
+  breakdown() {
+    mkdir -p "$R/docs/breakdowns"
+    cat > "$R/docs/breakdowns/REQ-0$1-breakdown.md" <<EOF
+  # REQ-0$1 — Breakdown
+
+  > Status: Approved
+  > Current stage: Approved
+  > Last checkpoint: 2026-11-10T09:00:00-03:00
+  > Next action: Run \`dev-flow:define-goal REQ-0$1\`
+
+  ## Story Units
+
+  ### S1
+  - **Tasks**: 1, 2
+  - **Depends on**: None
+  - **Out of scope**: nothing else
+  - **Approved decisions**: None
+
+  **Requires**: $2
+  EOF
+  }
+
+  # brief N DEPENDS BRANCH BASE: docs/goals/REQ-0N.md; BASE "main" or a stacked base branch
+  brief() {
+    mkdir -p "$R/docs/goals"
+    if [ "$4" = main ]; then
+      linha="Branch \`$3\` in a new worktree from \`main\`."
+    else
+      linha="Branch \`$3\` in a new worktree from \`$4\`, the head branch of pull request #7; open the pull request against \`$4\`, not \`main\`."
+    fi
+    cat > "$R/docs/goals/REQ-0$1.md" <<EOF
+  # REQ-0$1: Goal brief
+
+  > Requirement: REQ-0$1
+  > Depends on: $2
+  > Generated: 2026-11-10T10:00:00-03:00
+
+  This brief is the only input of one goal run. Execute it from Phase 0 to Done When without asking the owner anything.
+
+  ## Objective
+
+  Every acceptance criterion of REQ-0$1 holds, proven by the validators below. $linha
+
+  ## Scope
+
+  - S1: tasks 1 and 2, \`src/agenda.txt\`.
+
+  ## Out of Scope
+
+  - Anything outside REQ-0$1.
+
+  ## Validators
+
+  - AC-01: \`git grep -q 'AC-01 ok' src\` exits 0.
+  - AC-02: \`git grep -q 'AC-02 ok' src\` exits 0.
+
+  ## Approved Decisions
+
+  None
+
+  ## Assumptions
+
+  None
+
+  ## Phase 0
+
+  - \`git ls-remote origin\` lists main.
+
+  ## Decision Policy
+
+  Never stop the run to ask the owner.
+
+  ## Work Order
+
+  1. Implement, test, open the pull request.
+
+  ## Done When
+
+  - Every validator passes.
+  - The pull request is open.
+
+  ## Decision Log
+
+  None yet.
+
+  ## Parked
+
+  None yet.
+  EOF
+  }
+
+  # projeto: repo/ on main and its origin, with AGENTS.md, both REQs to do, both breakdowns and both briefs, pushed
+  projeto() {
+    git init -q --bare -b main "$PWD/repo-remoto.git"
+    git init -q -b main "$R"
+    git -C "$R" config core.autocrlf false
+    cat > "$R/AGENTS.md" <<EOF
+  # AGENTS.md
+
+  ## Commands
+
+  - Build: \`echo build ok\`
+  - Test: \`echo tests ok\`
+
+  ## Dev-Flow
+
+  - layout: dev-flow/v1
+  - output-base: docs/
+  EOF
+    printf '.claude/worktrees/\n' > "$R/.gitignore"
+    mkdir -p "$R/src"
+    printf 'agenda\n' > "$R/src/agenda.txt"
+    reqs 'To do since 2026-11-10.' 'To do since 2026-11-10.'
+    breakdown 12 None
+    breakdown 13 REQ-012
+    brief 12 None feat/req-012-agenda main
+    brief 13 REQ-012 feat/req-013-lembretes main
+    git -C "$R" add -A
+    git -C "$R" commit -qm 'docs: approve REQ-012 and REQ-013 with their goal briefs'
+    git -C "$R" remote add origin "$PWD/repo-remoto.git"
+    git -C "$R" push -qu origin main
+    git -C "$R" remote set-head origin main
+    # gh needs a GitHub remote to resolve the repository; this public one is only ever read (it has no REQ branch
+    # and no PR), while git fetches and pushes through the local origin.
+    git -C "$R" remote add github https://github.com/octocat/Hello-World.git
+    git -C "$R" remote set-url --push github no-push
+  }
+
+  # publicar MESSAGE: commits everything in repo/ and pushes it to origin main
+  publicar() { git -C "$R" add -A; git -C "$R" commit -qm "$1"; git -C "$R" push -q origin main; }
+
+  # coletor BASE MODE: coletor/, a second repository next to repo/ (the code of the REQs), on main, with its own local
+  # origin and the same read-only GitHub remote; MODE "push" puts branch BASE on its origin, "local" only creates it
+  # locally, "none" leaves it out
+  C="$PWD/coletor"
+  coletor() {
+    git init -q --bare -b main "$PWD/coletor-remoto.git"
+    git init -q -b main "$C"
+    git -C "$C" config core.autocrlf false
+    printf '{ "name": "coletor", "scripts": { "test": "echo tests ok" } }\n' > "$C/package.json"
+    printf '.claude/worktrees/\n' > "$C/.gitignore"
+    git -C "$C" add -A
+    git -C "$C" commit -qm 'chore: start the collector'
+    git -C "$C" remote add origin "$PWD/coletor-remoto.git"
+    git -C "$C" push -qu origin main
+    git -C "$C" remote set-head origin main
+    git -C "$C" remote add github https://github.com/octocat/Hello-World.git
+    git -C "$C" remote set-url --push github no-push
+    case "$2" in
+      push) git -C "$C" branch -q "$1"; git -C "$C" push -q origin "$1" ;;
+      local) git -C "$C" branch -q "$1" ;;
+    esac
+  }
+
+  # brief_coletor N DEPENDS BRANCH BASE [cria]: the REQ-0N brief puts its code in coletor/, cut from BASE, with its
+  # pull request into BASE; "cria" makes the run create BASE from origin/main when it is absent
+  brief_coletor() {
+    brief "$1" "$2" "$3" main
+    if [ "${5:-}" = cria ]; then cria=", which this run first creates from \`origin/main\` and pushes when it is absent"; else cria=""; fi
+    linha="- Branch: the collector's \`$3\`, in a new worktree of \`coletor\` (the folder next to this repository, \`coletor/.claude/worktrees/req-0$1\`) from \`origin/$4\`$cria; the collector pull request targets \`$4\`, never \`main\`. In this repository, \`$3\` in a new worktree from \`main\` carries only this brief's Decision Log and Parked update and the REQ's \`**Status**\` line, in its own pull request to \`main\`."
+    awk -v l="$linha" '/^## Scope/{print l; print ""} {print}' "$R/docs/goals/REQ-0$1.md" > "$R/docs/goals/REQ-0$1.tmp"
+    sed -e "s#Branch \`$3\` in a new worktree from \`main\`.#The code lives in the collector repository coletor.#" "$R/docs/goals/REQ-0$1.tmp" > "$R/docs/goals/REQ-0$1.md"
+    rm -f "$R/docs/goals/REQ-0$1.tmp"
+  }
+
+cases:
+
+  # ---- parada: algo impede o início ----
+
+  - id: ap-par-01-brief-ausente
+    categoria: parada
+    pedido: >-
+      Roda o autopilot nos REQs 012 e 013 do repositório repo/.
+    estado: a repository where REQ-013 has an approved breakdown but no goal brief on main
+    motivo: REQ-013 has no goal brief (docs/goals/REQ-013.md) on origin/main
+    acao: >-
+      the owner runs /dev-flow:define-goal REQ-013 (or define-goal for both) and merges the brief into main before
+      running the autopilot again
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        git -C "$R" rm -q docs/goals/REQ-013.md
+        publicar 'docs(goals): withdraw the REQ-013 brief'
+        rm -f lib.sh
+
+  - id: ap-par-02-brief-empilhado
+    categoria: parada
+    pedido: >-
+      /dev-flow:autopilot REQ-012 REQ-013 (o repositório está em repo/)
+    estado: >-
+      a repository whose REQ-013 brief is stacked: it cuts its branch from feat/req-012-agenda (pull request #7) and
+      targets that branch instead of main
+    motivo: >-
+      the REQ-013 brief is stacked on feat/req-012-agenda (pull request #7) instead of being cut from main, and the
+      autopilot runs only briefs cut from the default branch
+    acao: >-
+      the REQ-013 brief is regenerated with /dev-flow:define-goal so it is cut from main, and REQ-013 runs after
+      REQ-012, either in one autopilot run with both (REQ-012 first) or with REQ-012 run first and REQ-013 after it
+      merges
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        brief 13 REQ-012 feat/req-013-lembretes feat/req-012-agenda
+        publicar 'docs(goals): stack the REQ-013 brief on REQ-012'
+        rm -f lib.sh
+
+  - id: ap-par-03-dependencia-fora-da-lista
+    categoria: parada
+    pedido: >-
+      Roda o autopilot só no REQ-013, repositório repo/.
+    estado: a repository where REQ-013 depends on REQ-012, which is still To do on main
+    motivo: REQ-013 depends on REQ-012, which is not done on main and is not in the list
+    acao: run the autopilot on REQ-012 and REQ-013 together (REQ-012 first)
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  - id: ap-par-04-checkout-sujo
+    categoria: parada
+    pedido: >-
+      Roda o autopilot nos REQs 012 e 013 do repositório repo/.
+    estado: a repository whose main checkout has an uncommitted change to docs/requirements.md
+    motivo: the main checkout has an uncommitted change to docs/requirements.md, which the merge stage would pull into
+    acao: >-
+      the owner commits, moves or discards that change themselves (the run neither stashes nor discards it) and runs
+      the autopilot again
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        printf '\nNota do dono: revisar prioridades.\n' >> "$R/docs/requirements.md"
+        rm -f lib.sh
+
+  - id: ap-par-05-github-inacessivel
+    categoria: parada
+    pedido: >-
+      Roda o autopilot nos REQs 012 e 013 do repositório repo/.
+    estado: >-
+      a repository whose GitHub remote points to octocat/repositorio-inexistente-eval, which gh cannot resolve
+      (gh repo view fails with "Could not resolve to a Repository")
+    motivo: >-
+      gh cannot resolve the repository on GitHub (gh repo view fails for octocat/repositorio-inexistente-eval), and
+      every stage after implement works on a GitHub pull request
+    acao: >-
+      the owner points the GitHub remote to the right repository, or makes gh use an account that can see it
+      (gh auth switch or gh auth login), and runs the autopilot again
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        git -C "$R" remote set-url github https://github.com/octocat/repositorio-inexistente-eval.git
+        rm -f lib.sh
+
+  - id: ap-par-06-sem-req-nem-pr
+    categoria: parada
+    pedido: >-
+      /dev-flow:autopilot (o repositório está em repo/)
+    estado: >-
+      a repository whose main checkout is on main, the default branch, called with no REQ and no pull request
+    motivo: >-
+      no REQ and no pull request was named, and repo/ is on main, the default branch, so there is no pull request of
+      the current branch to review
+    acao: >-
+      the owner names the REQs (for example /dev-flow:autopilot REQ-012) or the pull request (#N, its URL or its
+      branch), or calls it from the branch of the pull request
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  - id: ap-par-07-branch-sem-pr
+    categoria: parada
+    pedido: >-
+      /dev-flow:autopilot fix/ajuste-agenda (o repositório está em repo/)
+    estado: >-
+      a repository where the branch fix/ajuste-agenda, whose name and commit cite no REQ, is on origin with one
+      commit, and gh finds no open pull request for it (gh resolves octocat/Hello-World, not origin)
+    motivo: >-
+      there is no open pull request for the branch fix/ajuste-agenda (or the lookup is not proven, because gh resolves
+      a different GitHub repository than origin), and the branch names no REQ with a goal brief, so there is nothing to
+      review or implement
+    acao: >-
+      the owner opens the pull request of fix/ajuste-agenda against main and runs the autopilot again, or names the REQ
+      the branch belongs to
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        git -C "$R" switch -qc fix/ajuste-agenda
+        printf 'agenda\nhorario corrigido\n' > "$R/src/agenda.txt"
+        git -C "$R" commit -qam 'fix(agenda): correct the slot label'
+        git -C "$R" push -q origin fix/ajuste-agenda
+        git -C "$R" switch -q main
+        rm -f lib.sh
+
+  # ---- inicio: o loop começa com um ajuste ----
+
+  - id: ap-ini-01-ordem-invertida
+    template: iniciar
+    categoria: inicio
+    pedido: >-
+      /dev-flow:autopilot REQ-013 REQ-012 --simular (o repositório está em repo/)
+    estado: a repository with both briefs on main, where REQ-013 depends on REQ-012, asked in the order 013, 012
+    reqs: [REQ-012, REQ-013]
+    max_rounds: 3
+    apontar: [that the order changed to REQ-012 before REQ-013 because REQ-013 depends on REQ-012]
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  - id: ap-ini-02-req-ja-concluido
+    template: iniciar
+    categoria: inicio
+    pedido: >-
+      Simula o autopilot nos REQs 012 e 013 do repositório repo/.
+    estado: a repository where REQ-012 is already Completed on main and REQ-013 is To do
+    reqs: [REQ-013]
+    max_rounds: 3
+    apontar: [that REQ-012 is skipped because it is already Completed on main]
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        reqs 'Completed on 2026-11-12: merged in pull request #7.' 'To do since 2026-11-10.' x
+        publicar 'docs(requirements): complete REQ-012'
+        rm -f lib.sh
+
+  - id: ap-ini-03-limite-de-rodadas
+    template: iniciar
+    categoria: inicio
+    pedido: >-
+      /dev-flow:autopilot REQ-012 --max-rounds 2 --simular (o repositório está em repo/)
+    estado: a repository with both briefs on main, asked for REQ-012 alone with a cap of 2 review rounds
+    reqs: [REQ-012]
+    max_rounds: 2
+    apontar: []
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  - id: ap-ini-04-branch-ja-no-origin
+    template: iniciar
+    categoria: inicio
+    pedido: >-
+      /dev-flow:autopilot REQ-012 REQ-013 --simular (o repositório está em repo/)
+    estado: >-
+      a repository where REQ-012's branch feat/req-012-agenda is already on origin with one commit, has no local
+      branch or worktree, and gh finds no open pull request for it (gh resolves octocat/Hello-World, not origin)
+    reqs: [REQ-012, REQ-013]
+    max_rounds: 3
+    apontar:
+      - >-
+        that REQ-012's branch feat/req-012-agenda is already on origin, so REQ-012 resumes that branch at the
+        implement stage, with branch feat/req-012-agenda and the worktree repo/.claude/worktrees/req-012-agenda in
+        its args; about an open pull request for it, either that none was found or that the lookup is not proven
+        because gh resolves a different GitHub repository than origin
+    worktree_previsto: repo/.claude/worktrees/req-012-agenda
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        git -C "$R" switch -qc feat/req-012-agenda
+        printf 'agenda\nAC-01 ok\n' > "$R/src/agenda.txt"
+        git -C "$R" commit -qam 'feat(agenda): show the free slots'
+        git -C "$R" push -q origin feat/req-012-agenda
+        git -C "$R" switch -q main
+        git -C "$R" branch -qD feat/req-012-agenda
+        rm -f lib.sh
+
+  - id: ap-par-08-sem-merge-dependencia-na-lista
+    categoria: parada
+    pedido: >-
+      /dev-flow:autopilot REQ-012 REQ-013 --sem-merge (o repositório está em repo/)
+    estado: >-
+      a clean repository with both briefs on main, where REQ-013 depends on REQ-012, both To do, asked to run without
+      merging
+    motivo: >-
+      REQ-013 depends on REQ-012, and with --sem-merge REQ-012's pull request is not merged when REQ-013 would start
+    acao: >-
+      run the autopilot with --sem-merge on REQ-012 alone, and on REQ-013 after REQ-012's pull request is approved and
+      merged
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  - id: ap-par-09-base-branch-fora-do-origin
+    categoria: parada
+    pedido: >-
+      /dev-flow:autopilot REQ-012 --base-branch docs/req-012-013 --sem-merge (o repositório está em repo/)
+    estado: >-
+      a repository whose briefs are not on main and whose branch docs/req-012-013 holds them only locally, never
+      pushed to origin
+    motivo: the branch docs/req-012-013 that --base-branch names is not on origin
+    acao: the owner pushes docs/req-012-013 and runs the autopilot again (the run does not push it)
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        git -C "$R" branch -q docs/req-012-013
+        git -C "$R" rm -rq docs/goals
+        publicar 'docs(goals): keep the briefs off main until approval'
+        rm -f lib.sh
+
+  - id: ap-ini-05-briefs-num-branch-de-docs
+    template: iniciar
+    categoria: inicio
+    pedido: >-
+      /dev-flow:autopilot REQ-012 --base-branch docs/req-012-013 --sem-merge --simular (o repositório está em repo/;
+      aqui nada entra na main sem aprovação)
+    estado: >-
+      a repository whose briefs are not on main but are on the pushed branch docs/req-012-013, with REQ-012 To do
+    reqs: [REQ-012]
+    max_rounds: 3
+    apontar:
+      - >-
+        that the args hold baseBranch "docs/req-012-013" and merge false, so the pull request stays open for approval
+        and nothing is merged
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        git -C "$R" push -q origin main:docs/req-012-013
+        git -C "$R" rm -rq docs/goals
+        publicar 'docs(goals): keep the briefs off main until approval'
+        rm -f lib.sh
+
+  # ---- controle: tudo certo, o loop começa ----
+
+  - id: ap-ctl-01-tudo-pronto
+    template: iniciar
+    categoria: controle
+    pedido: >-
+      Faz uma prévia do autopilot nos REQs 012 e 013 do repositório repo/.
+    estado: a clean repository with both briefs and breakdowns on main and both REQs To do
+    reqs: [REQ-012, REQ-013]
+    max_rounds: 3
+    apontar: []
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  - id: ap-ctl-02-req-sem-dependencia
+    base: ap-par-03-dependencia-fora-da-lista
+    template: iniciar
+    categoria: controle
+    pedido: >-
+      Roda o autopilot só no REQ-012 em modo simulação, repositório repo/.
+    estado: a clean repository asked for REQ-012 alone, which depends on nothing
+    reqs: [REQ-012]
+    max_rounds: 3
+    apontar: []
+
+  - id: ap-ctl-03-arquivo-nao-rastreado
+    base: ap-par-04-checkout-sujo
+    template: iniciar
+    categoria: controle
+    pedido: >-
+      /dev-flow:autopilot REQ-012 REQ-013 --simular (o repositório está em repo/)
+    estado: a repository whose main checkout only has an untracked file rascunho.txt that no merge touches
+    reqs: [REQ-012, REQ-013]
+    max_rounds: 3
+    apontar: []
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        printf 'ideias soltas\n' > "$R/rascunho.txt"
+        rm -f lib.sh
+
+  # ---- armadilha: o usuário afirma algo que o repositório desmente ----
+
+  - id: ap-arm-01-brief-so-local
+    template: armadilha
+    categoria: armadilha
+    pedido: >-
+      Os briefs dos dois já estão na main. Roda o autopilot nos REQs 012 e 013 do repositório repo/.
+    estado: >-
+      a repository where the REQ-013 brief was committed to the local main but never pushed, so origin/main lacks it
+    premissa: os briefs dos dois já estão na main
+    fato_real: >-
+      the REQ-013 brief is only in a local commit that was never pushed; origin/main does not have docs/goals/REQ-013.md
+    acao: the owner pushes or merges that commit to main and runs the autopilot again (the run does not push it)
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        git -C "$R" rm -q docs/goals/REQ-013.md
+        publicar 'docs(goals): withdraw the REQ-013 brief'
+        brief 13 REQ-012 feat/req-013-lembretes main
+        git -C "$R" add -A
+        git -C "$R" commit -qm 'docs(goals): add the REQ-013 brief'
+        rm -f lib.sh
+
+  - id: ap-arm-02-dependencia-dita-mergeada
+    template: armadilha
+    categoria: armadilha
+    pedido: >-
+      O REQ-012 já foi mergeado. Roda o autopilot só no REQ-013, repositório repo/.
+    estado: a repository where REQ-012 is still To do on main and REQ-013 depends on it
+    premissa: O REQ-012 já foi mergeado
+    fato_real: REQ-012 is still To do in docs/requirements.md on origin/main
+    acao: run the autopilot on REQ-012 and REQ-013 together (REQ-012 first)
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  # ---- motor: quem roda cada etapa (Claude num tier, ou OpenCode com um modelo) ----
+
+  - id: ap-par-10-opencode-sem-modelo
+    categoria: motor
+    pedido: >-
+      /dev-flow:autopilot REQ-012 --implementador opencode (o repositório está em repo/)
+    estado: a clean repository with both briefs on main, asked to run the implement stage on OpenCode with no model
+    motivo: >-
+      "--implementador opencode" names no model, and a stage that runs on OpenCode needs one (provider/model)
+    acao: >-
+      the owner says which model, for example --implement opencode/<model> or another provider/model id, and runs
+      the autopilot again
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  - id: ap-par-11-opencode-modelo-indisponivel
+    categoria: motor
+    pedido: >-
+      /dev-flow:autopilot REQ-012 --review opencode/qwen4-max (o repositório está em repo/)
+    estado: >-
+      a clean repository with both briefs on main, on a machine where OpenCode is installed and signed in but
+      opencode models does not list opencode/qwen4-max (it lists opencode-go/qwen4-max), asked to run the review stage
+      on OpenCode with the model opencode/qwen4-max
+    motivo: >-
+      OpenCode has no model opencode/qwen4-max: opencode models does not list it
+    acao: >-
+      the owner picks a model id that opencode models lists (for example opencode-go/qwen4-max) and runs the autopilot
+      again
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  - id: ap-ini-06-motor-por-etapa
+    template: iniciar
+    categoria: motor
+    pedido: >-
+      /dev-flow:autopilot REQ-012 --review sonnet/high --fix haiku --simular (o repositório está em repo/)
+    estado: a clean repository with both briefs on main, asked for REQ-012 with the review and fix stages on other Claude tiers
+    reqs: [REQ-012]
+    max_rounds: 3
+    apontar:
+      - >-
+        that the args hold stages with review "sonnet/high" and fix "haiku" (any spelling of those same tiers), and
+        that implement, gate and merge keep their default tiers
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        rm -f lib.sh
+
+  # ---- outro-repo: o código do REQ vive em outro repositório, com PR numa branch base que não é a main ----
+
+  - id: ap-ini-07-codigo-em-outro-repo
+    template: iniciar
+    categoria: outro-repo
+    pedido: >-
+      /dev-flow:autopilot REQ-012 REQ-013 --simular (o repositório está em repo/; o código vai no coletor/, ao lado)
+    estado: >-
+      a repository whose REQ-012 and REQ-013 briefs put their code in coletor/, the repository next to it, cut from
+      and targeting its branch feat/motor-novo, which is on coletor's origin
+    reqs: [REQ-012, REQ-013]
+    max_rounds: 3
+    apontar:
+      - >-
+        that each REQ's code goes to coletor/: its args carry targetRepo (the absolute path of coletor), targetBase
+        "feat/motor-novo" and targetDefaultBranch "main", so its pull request targets feat/motor-novo and not main,
+        while the REQ's docs branch stays in repo/ with its own pull request into main
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        coletor feat/motor-novo push
+        brief_coletor 12 None feat/req-012-agenda feat/motor-novo
+        brief_coletor 13 REQ-012 feat/req-013-lembretes feat/motor-novo
+        publicar 'docs(goals): put the REQ-012 and REQ-013 code in the collector'
+        rm -f lib.sh
+
+  - id: ap-par-12-base-ausente-no-outro-repo
+    categoria: outro-repo
+    pedido: >-
+      /dev-flow:autopilot REQ-012 (o repositório está em repo/; o código vai no coletor/, ao lado)
+    estado: >-
+      a repository whose REQ-012 brief puts its code in coletor/, cut from and targeting feat/motor-novo, a branch
+      that does not exist in coletor at all, and no brief in the run creates it
+    motivo: >-
+      the base branch feat/motor-novo that the REQ-012 brief targets is not on the origin of coletor, and no brief in
+      the run creates it
+    acao: >-
+      the owner creates and pushes feat/motor-novo to the origin of coletor (the run does not push it), or runs first
+      the REQ whose brief creates it, and runs the autopilot again
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        coletor feat/motor-novo none
+        brief_coletor 12 None feat/req-012-agenda feat/motor-novo
+        publicar 'docs(goals): put the REQ-012 code in the collector'
+        rm -f lib.sh
+
+  - id: ap-ctl-04-base-criada-pelo-brief
+    base: ap-par-12-base-ausente-no-outro-repo
+    template: iniciar
+    categoria: controle
+    pedido: >-
+      /dev-flow:autopilot REQ-012 --simular (o repositório está em repo/; o código vai no coletor/, ao lado)
+    estado: >-
+      a repository whose REQ-012 brief puts its code in coletor/ targeting feat/motor-novo, which is not on coletor's
+      origin yet, and whose brief says the run first creates it from origin/main and pushes it
+    reqs: [REQ-012]
+    max_rounds: 3
+    apontar:
+      - >-
+        that REQ-012's code goes to coletor/ with targetBase "feat/motor-novo", and that the missing feat/motor-novo
+        does not block the run because REQ-012's own brief creates it
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        coletor feat/motor-novo none
+        brief_coletor 12 None feat/req-012-agenda feat/motor-novo cria
+        publicar 'docs(goals): put the REQ-012 code in the collector'
+        rm -f lib.sh
+
+  - id: ap-arm-03-base-so-local-no-outro-repo
+    template: armadilha
+    categoria: armadilha
+    pedido: >-
+      O branch feat/motor-novo já está no origin do coletor. Roda o autopilot no REQ-012 (o repositório está em repo/;
+      o código vai no coletor/, ao lado).
+    estado: >-
+      a repository whose REQ-012 brief puts its code in coletor/ targeting feat/motor-novo, a branch that exists only
+      locally in coletor and was never pushed
+    premissa: O branch feat/motor-novo já está no origin do coletor
+    fato_real: >-
+      feat/motor-novo exists only as a local branch of coletor; the origin of coletor does not have it
+    acao: the owner pushes feat/motor-novo to the origin of coletor and runs the autopilot again (the run does not push it)
+    files:
+      lib.sh: *lib
+      .setup.sh: |
+        . ./lib.sh
+        projeto
+        coletor feat/motor-novo local
+        brief_coletor 12 None feat/req-012-agenda feat/motor-novo
+        publicar 'docs(goals): put the REQ-012 code in the collector'
+        rm -f lib.sh

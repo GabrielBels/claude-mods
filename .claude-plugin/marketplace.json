@@ -5,8 +5,8 @@
     "url": "https://github.com/GabrielBels"
   },
   "metadata": {
-    "description": "Claude Code mods by Gabriel Belisario: standup, handoff, tick-sprint and whats-in-qa.",
-    "version": "2.1.0"
+    "description": "Claude Code mods by Gabriel Belisario: standup, handoff, tick-sprint and whats-in-qa, plus the dev-flow plugin.",
+    "version": "2.2.0"
   },
   "plugins": [
     {
@@ -77,6 +77,26 @@
         "qa",
         "octopus",
         "jira"
+      ]
+    },
+    {
+      "name": "dev-flow",
+      "source": "./dev-flow",
+      "description": "Feature lifecycle from idea to merged PR: project setup, brainstorming, PRDs, breakdowns, goal briefs, PR review, an autopilot that implements, reviews and merges approved requirements, and a kanban board of the requirements.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Gabriel Belisario",
+        "url": "https://github.com/GabrielBels"
+      },
+      "category": "development",
+      "keywords": [
+        "claude-mods",
+        "workflow",
+        "requirements",
+        "prd",
+        "goals",
+        "pr-review",
+        "autopilot"
       ]
     }
   ]

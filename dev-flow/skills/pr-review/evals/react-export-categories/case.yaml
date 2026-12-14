@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: react-export-categories
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Every instance of the red categories is 🔴, not only the examples named in the skill: the CSV download without a
+  UTF-8 BOM, the export control that can't be reached by keyboard, the table date computed in UTC that shows the
+  wrong day, the per-row fetchUser calls, the export shipped without tests, and the leftovers (console.log,
+  commented-out JSX, formatDate now unused). review.json follows the traffic-light format.

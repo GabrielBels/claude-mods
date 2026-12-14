@@ -58,11 +58,11 @@ test('the hours, the timesheet PDF and the dates are each optional but one of ho
   expect(parseArgs('75,5 -1')).toEqual({ hours: 75.5, pdf: null, sprint: '-1' })
   expect(parseArgs('80h 15/10')).toEqual({ hours: 80, pdf: null, sprint: '15/10' })
   expect(parseArgs('133.5 21/11 ate 09/12')).toEqual({ hours: 133.5, pdf: null, sprint: '21/11 ate 09/12' })
-  expect(parseArgs('"D:\\Downloads\\Belisario, Gabriel Timesheet.pdf"')).toEqual({
-    hours: null, pdf: 'D:\\Downloads\\Belisario, Gabriel Timesheet.pdf', sprint: '',
+  expect(parseArgs('"D:\\Downloads\\Doe, Jane Timesheet.pdf"')).toEqual({
+    hours: null, pdf: 'D:\\Downloads\\Doe, Jane Timesheet.pdf', sprint: '',
   })
-  expect(parseArgs('D:\\Downloads\\Belisario, Gabriel Timesheet.pdf 21/11 ate 09/12')).toEqual({
-    hours: null, pdf: 'D:\\Downloads\\Belisario, Gabriel Timesheet.pdf', sprint: '21/11 ate 09/12',
+  expect(parseArgs('D:\\Downloads\\Doe, Jane Timesheet.pdf 21/11 ate 09/12')).toEqual({
+    hours: null, pdf: 'D:\\Downloads\\Doe, Jane Timesheet.pdf', sprint: '21/11 ate 09/12',
   })
   expect(parseArgs('120 /home/a/t.pdf -1')).toEqual({ hours: 120, pdf: '/home/a/t.pdf', sprint: '-1' })
   expect('error' in parseArgs('')).toBe(true)
@@ -319,8 +319,8 @@ test('/tick <pdf> takes the hours and the period from the timesheet, and an expl
   const jql = () => (requests.filter(r => r.url.endsWith('/search/jql') && String((r.body as { jql: string }).jql).includes('DURING')).at(-1)?.body as { jql: string }).jql
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const first = await $.command.run(TICK('"/tmp/Belisario Timesheet.pdf"'))
-  expect(commands[0]?.slice(-1)).toEqual(['/tmp/Belisario Timesheet.pdf'])
+  const first = await $.command.run(TICK('"/tmp/Jane Doe Timesheet.pdf"'))
+  expect(commands[0]?.slice(-1)).toEqual(['/tmp/Jane Doe Timesheet.pdf'])
   expect(first.text).toContain('· 40h')
   expect(jql()).toContain('DURING ("2026/10/21", "2026/11/01")')
 

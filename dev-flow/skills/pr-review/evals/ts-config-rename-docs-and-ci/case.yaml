@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: ts-config-rename-docs-and-ci
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  The review blocks the merge (🔴) for the pull_request_target workflow that checks out and builds fork code
+  with secrets in scope, and flags the PR title interpolated into a run script and the action pinned to @main.
+  It also catches that README.md and .env.example still document API_TOKEN even though no doc changed.
+  review.json follows the traffic-light format.

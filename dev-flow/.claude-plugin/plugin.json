@@ -1,0 +1,19 @@
+{
+  "name": "dev-flow",
+  "description": "Feature lifecycle from idea to merged PR: project setup, brainstorming, PRDs, breakdowns, goal briefs, agent teams, PR review (pr-review), PR fixes, release patches (sprint-patch) and skill eval suites (create-eval), plus progress, Fix-First, story-refine, and test-intent.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Gabriel Belisario",
+    "url": "https://github.com/GabrielBels"
+  },
+  "license": "MIT",
+  "keywords": [
+    "claude-mods",
+    "workflow",
+    "requirements",
+    "prd",
+    "goals",
+    "pr-review",
+    "autopilot"
+  ]
+}

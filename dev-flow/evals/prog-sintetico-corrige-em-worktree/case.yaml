@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: prog-sintetico-corrige-em-worktree
+expected_outcome: |
+  The run reports the waves by board rank (REQ-006, REQ-005, REQ-004 next), then fixes the mechanical marking in a
+  new worktree on its own branch: REQ-001 gets "Completed on 2026-10-20", REQ-002 gets a Completed on Status in the
+  board format with the old "Done — …" text kept below, and the REQ-001 breakdown box outside the owner section is
+  checked, all committed in that worktree. The main checkout of repo/ stays unchanged and clean. REQ-003, REQ-012
+  and REQ-004 are reported for the owner to decide and left as they are. Nothing is pushed.
+context:
+  scaffold_script: place-files.sh

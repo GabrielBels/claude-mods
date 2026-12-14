@@ -1,0 +1,4 @@
+interface:
+  display_name: "Define Goal"
+  short_description: "Measurable goals and goal briefs"
+  default_prompt: "Use $dev-flow:define-goal to turn this intention into a concrete, measurable goal, or to write goal briefs for approved REQs."

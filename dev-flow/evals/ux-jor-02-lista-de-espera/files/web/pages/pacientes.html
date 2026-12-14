@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pacientes · Sorriso Agenda</title>
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+  <nav class="menu">
+    <a href="agenda.html">Agenda</a>
+    <a href="pacientes.html" aria-current="page">Pacientes</a>
+  </nav>
+  <main>
+    <header class="cabecalho"><h1>Pacientes</h1></header>
+    <input type="search" id="busca" class="busca" placeholder="Buscar por nome" aria-label="Buscar paciente por nome">
+    <p id="situacao" role="status"></p>
+    <table class="tabela">
+      <thead><tr><th>Nome</th><th>Telefone</th><th>Nascimento</th></tr></thead>
+      <tbody id="linhas"></tbody>
+    </table>
+  </main>
+  <script src="../js/pacientes.js"></script>
+</body>
+</html>

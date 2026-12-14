@@ -1,0 +1,17 @@
+{
+  "description": "dev-flow guard: no command deletes a worktree, a branch or uncommitted work while it has a change without a commit, a commit without a push or an open PR (skills/finalize/scripts/guarda.py)",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/finalize/scripts/guarda.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

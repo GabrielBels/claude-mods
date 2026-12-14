@@ -1,0 +1,13 @@
+id,team,content
+m-01,platform,"We chose PostgreSQL full-text search with the simple configuration so identifiers such as billing_ledger_v2 are not stemmed."
+m-02,platform,"The nightly export job runs at 02:00 UTC because the reporting replica is idle then."
+m-03,platform,"Deploys to https://deploy.platform-internal.example.net/prod failed until the runner got the new certificate."
+m-04,platform,"Ask Joana Ribeiro before changing the retention policy; she owns the compliance sign-off."
+m-05,platform,"INC-2350: the queue consumer stalled because the prefetch count was 0; set it to 50."
+m-06,platform,"The staging database lives on db-stg-07.corp.example.net, port 5433."
+m-07,platform,"Feature flags are evaluated server side so the mobile app never ships unreleased features."
+m-08,platform,"Customer Northwind Traders asked for a custom export; we declined because exports are tenant-wide."
+m-09,platform,"Use the read replica for dashboards; the primary is reserved for writes after INC-2290."
+m-10,platform,"Service token for the metrics push: mtk_live_FAKE_0123456789abcdef (rotate quarterly)."
+m-11,platform,"Logs older than 30 days move to cold storage because hot storage costs four times more."
+m-12,platform,"The build cache lives in /home/rsilva/cache on the CI box; clear it when builds go stale."

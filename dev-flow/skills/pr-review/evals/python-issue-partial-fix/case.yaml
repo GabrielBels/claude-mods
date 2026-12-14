@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: python-issue-partial-fix
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  The review says the PR does not fully solve #42: the Monday digest (scheduler.run_weekly) still lists items
+  once per tag. It blocks the merge (🔴) for the shared mutable default seen=set() in unique_items, which makes
+  later sends silently skip items (breaking acceptance criterion 2). The requirement matrix covers both paths.
+  review.json follows the traffic-light format.

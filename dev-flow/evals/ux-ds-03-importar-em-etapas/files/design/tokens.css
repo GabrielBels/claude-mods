@@ -1,0 +1,22 @@
+/* Fonte da verdade das cores, espaços, raios e tipografia da Sorriso Agenda. */
+:root {
+  --cor-fundo: #ffffff;
+  --cor-superficie: #f5f7fa;
+  --cor-texto: #1f2933;
+  --cor-texto-suave: #52606d;
+  --cor-primaria: #0b7285;
+  --cor-perigo: #c92a2a;
+  --cor-sucesso: #2b8a3e;
+  --cor-aviso: #e67700;
+  --cor-borda: #d9e2ec;
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 16px;
+  --espaco-4: 24px;
+  --espaco-5: 32px;
+  --raio: 6px;
+  --fonte: system-ui, sans-serif;
+  --texto-sm: 0.875rem;
+  --texto-md: 1rem;
+  --texto-lg: 1.25rem;
+}
