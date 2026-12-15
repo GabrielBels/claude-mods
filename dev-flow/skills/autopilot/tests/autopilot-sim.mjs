@@ -426,12 +426,15 @@ await scenarioArgs('fix blocked -> stop at fix', baseArgs, (o) => {
   check(/cut from origin\/docs\/req-docs after a git fetch, even when the brief says main/.test(impl1) && /Open the pull request against main/.test(impl1) && /carries the commits of docs\/req-docs that main lacks/.test(impl1), 'implement prompt does not cut from the base branch or target main')
   check(/as it is on origin\/docs\/req-docs/.test(impl1) && /git show origin\/docs\/req-docs:<relative path>/.test(impl1), 'implement prompt reads Status or brief off the base branch')
   check(/git show origin\/docs\/req-docs:<relative path>/.test(noMerge.prompts.Review[0]), 'review prompt does not say where the brief is')
+  check(/Open the pull request against main as a draft \(gh pr create --draft\)/.test(impl1) && /keep it a draft/.test(impl1), 'implement prompt does not open a draft pull request')
+  check(/mark the pull request ready for review as your last step \(gh pr ready 7\)/.test(noMerge.prompts.Gate[0]), 'merge false gate does not mark the pull request ready')
   check(/also happens on origin\/docs\/req-docs/.test(noMerge.prompts.Gate[0]), 'gate compares failures with the wrong branch')
   const stopped = await run({ ...baseArgs, merge: false }, async (p, o) => (o.phase === 'Implement' ? { status: 'blocked', blocker: 'x', summary: 's' } : undefined), () => {}, () => {})
   check(Array.isArray(stopped.awaitingApproval) && stopped.stoppedAt.stage === 'implement', `stop result lacks awaitingApproval: ${JSON.stringify(stopped)}`)
   const plain = await go({ ...baseArgs, reqs: [baseArgs.reqs[0]] })
   check(plain.calls.join() === 'REQ-1 implement #1,REQ-1 review #1,REQ-1 final gate #1,REQ-1 merge' && plain.res.completed.length === 1, `default run changed: ${plain.calls.join()}`)
   check(/cut from origin\/main after a git fetch\. /.test(plain.prompts.Implement[0]) && !/git show origin\/main:<relative path>/.test(plain.prompts.Implement[0] + plain.prompts.Review[0] + plain.prompts.Merge[0]), 'default run got the base-branch wording')
+  check(!/gh pr ready/.test(plain.prompts.Gate[0]) && /dev-flow:close marks it ready \(gh pr ready 7\) right before the merge/.test(plain.prompts.Merge[0]), 'a merging run marks the pull request ready at the wrong stage')
   console.log('== merge false and baseBranch:', fails.length ? `WRONG: ${fails.join('; ')}` : 'ok')
   if (fails.length) process.exitCode = 1
 }
@@ -529,6 +532,7 @@ await scenarioArgs('fix blocked -> stop at fix', baseArgs, (o) => {
   check(/also happens on origin\/feat\/camoufox-engine/.test(gt) && !/git diff origin\/main\.\.\.HEAD/.test(gt), 'gate prompt compares with the wrong branch')
   const mg = x.prompts['REQ-286 merge'] || ''
   check(/gh pr view 7 -R G\/oc --json headRefName,baseRefName,headRefOid,state must show head feat\/req-286-x, base feat\/camoufox-engine, head commit g/.test(mg) && /gh pr merge 7 -R G\/oc <method> --match-head-commit g/.test(mg), 'merge prompt does not pin repository, base and head')
+  check(/then gh pr ready 7 -R G\/oc when it is a draft, then gh pr merge 7 -R G\/oc/.test(mg) && /never main, as a draft \(gh pr create --draft\)/.test(im) && /pull request against main as a draft/.test(im), 'code in another repository: pull requests not opened as drafts or not marked ready before the merge')
   check(/never one whose head is feat\/camoufox-engine/.test(mg) && /cutover the owner merges/.test(mg), 'merge prompt does not refuse the cutover PR')
   check(/skill "dev-flow:close", args "REQ-286 sem arquivar"\), with its commands inside the docs worktree R\/\.claude\/worktrees\/req-286/.test(mg) && /pull request #31 into main/.test(mg), 'merge prompt does not close the REQ from the docs worktree')
   check(/git worktree remove "O\/\.claude\/worktrees\/req-286"/.test(mg) && !/git pull --ff-only when that checkout is on main/.test(mg), 'merge prompt cleans up the wrong checkout')
